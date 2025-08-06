@@ -5,19 +5,28 @@ const jwt = require("jsonwebtoken");
 
 const register = async (req, res) => {
     try {
-    const { username, password, role } = req.body;
+        const { username, password } = req.body;
 
-    //hashed password 
-    const hashedPassword = await bcrypt.hash(password, 10);
+        const userCount = await User.countDocuments();
 
-    // create new user and save it to database 
-    const newUser = new User({ username, password: hashedPassword, role});
-    await newUser.save();
-    res.status(201).json({message: `User registerd with username: ${username}`});
+        if (userCount > 0) {
+            return res.status(403).json({ message: "Registration is closed. Contact admin to create a new user" });
+        }
 
+        // Hashed password
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        // Create new user and save it to the database with the admin role
+        const newUser = new User({
+            username,
+            password: hashedPassword,
+            role: "admin",
+        });
+        await newUser.save();
+
+        res.status(201).json({ message: `Admin user registered with username: ${username}` });
     } catch (err) {
-        res.status(201).json({message: `Something is wrong!`});
-
+        res.status(500).json({ message: "Something went wrong!" });
     }
 };
 
@@ -52,7 +61,29 @@ const login = async (req, res) => {
 
 };
 
+const createUser = async (req, res) => {
+    try {
+        const { username, password, role } = req.body;
+
+        // Hashed password
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        // Create new user and save it to the database
+        const newUser = new User({
+            username,
+            password: hashedPassword,
+            role,
+        });
+        await newUser.save();
+
+        res.status(201).json({ message: `User created with username: ${username}` });
+    } catch (err) {
+        res.status(500).json({ message: "Something went wrong!" });
+    }
+};
+
 module.exports = {
     register,
     login,
+    createUser,
 };
